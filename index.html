@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaleidoscope Studio Pro • Immersive Visual Experience</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- FPS Counter & Stats -->
+    <div class="stats-overlay">
+        <div class="stat-item">
+            <span class="stat-label">FPS</span>
+            <span class="stat-value" id="fpsCounter">60</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Particles</span>
+            <span class="stat-value" id="particleCounter">200</span>
+        </div>
+    </div>
+    
+    <!-- Main canvas for kaleidoscope rendering -->
+    <canvas id="kaleidoscope"></canvas>
+    
+    <!-- Background layer for depth -->
+    <div class="background-layer"></div>
+    
+    <!-- Advanced Control Panel -->
+    <div class="controls">
+        <div class="controls-header">
+            <div class="header-content">
+                <h2>✨ Kaleidoscope Studio Pro</h2>
+                <p class="subtitle">Immersive Visual Experience</p>
+            </div>
+            <button id="toggleControls" class="toggle-btn">−</button>
+        </div>
+        
+        <div class="controls-content">
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <button class="quick-btn" id="autoModeBtn" title="Auto Mode">
+                    <span class="icon">🎭</span>
+                    <span class="text">Auto</span>
+                </button>
+                <button class="quick-btn" id="explosionBtn" title="Particle Explosion">
+                    <span class="icon">💥</span>
+                    <span class="text">Explode</span>
+                </button>
+                <button class="quick-btn" id="freezeBtn" title="Freeze Motion">
+                    <span class="icon">❄️</span>
+                    <span class="text">Freeze</span>
+                </button>
+            </div>
+            
+            <!-- Segments Control -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">🔮 Symmetry</span>
+                    <span class="value" id="segmentValue">8</span>
+                </div>
+                <input type="range" id="segmentSlider" min="3" max="36" value="8" class="slider">
+            </div>
+            
+            <!-- Particle Count Control -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">✨ Particles</span>
+                    <span class="value" id="particleValue">300</span>
+                </div>
+                <input type="range" id="particleSlider" min="100" max="1000" value="300" step="50" class="slider">
+            </div>
+            
+            <!-- Animation Speed -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">⚡ Flow Speed</span>
+                    <span class="value" id="speedValue">1.0x</span>
+                </div>
+                <input type="range" id="speedSlider" min="0" max="5" value="1" step="0.1" class="slider">
+            </div>
+            
+            <!-- Bloom Intensity -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">✨ Bloom Glow</span>
+                    <span class="value" id="bloomValue">85%</span>
+                </div>
+                <input type="range" id="bloomSlider" min="0" max="100" value="85" class="slider">
+            </div>
+            
+            <!-- Rotation Speed -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">🌀 Rotation</span>
+                    <span class="value" id="rotationValue">50%</span>
+                </div>
+                <input type="range" id="rotationSlider" min="0" max="100" value="50" class="slider">
+            </div>
+            
+            <!-- Complexity -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">🎨 Complexity</span>
+                    <span class="value" id="complexityValue">70%</span>
+                </div>
+                <input type="range" id="complexitySlider" min="0" max="100" value="70" class="slider">
+            </div>
+            
+            <!-- Chromatic Effect -->
+            <div class="control-group">
+                <div class="control-item">
+                    <span class="label">🌈 Chromatic</span>
+                    <span class="value" id="chromaticValue">30%</span>
+                </div>
+                <input type="range" id="chromaticSlider" min="0" max="100" value="30" class="slider">
+            </div>
+            
+            <!-- Color Presets -->
+            <div class="control-group">
+                <span class="label">🎨 Color Harmony</span>
+                <div class="preset-buttons">
+                    <button class="preset-btn" data-preset="neon" style="background: linear-gradient(135deg, #a855f7, #ec4899);">Neon</button>
+                    <button class="preset-btn" data-preset="fire" style="background: linear-gradient(135deg, #f97316, #dc2626);">Fire</button>
+                    <button class="preset-btn" data-preset="ocean" style="background: linear-gradient(135deg, #06b6d4, #3b82f6);">Ocean</button>
+                    <button class="preset-btn" data-preset="sunset" style="background: linear-gradient(135deg, #fb923c, #f59e0b);">Sunset</button>
+                    <button class="preset-btn" data-preset="aurora" style="background: linear-gradient(135deg, #10b981, #06b6d4);">Aurora</button>
+                    <button class="preset-btn" data-preset="cyber" style="background: linear-gradient(135deg, #06b6d4, #8b5cf6);">Cyber</button>
+                    <button class="preset-btn" data-preset="midnight" style="background: linear-gradient(135deg, #1e1b4b, #312e81);">Midnight</button>
+                    <button class="preset-btn" data-preset="rainbow" style="background: linear-gradient(135deg, #f87171, #facc15, #4ade80, #60a5fa, #a78bfa, #f472b6);">Rainbow</button>
+                </div>
+            </div>
+            
+            <!-- Toggle Options -->
+            <div class="control-group toggles-grid">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="connectionsToggle" checked>
+                    <span>🔗 Connections</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="trailsToggle" checked>
+                    <span>💫 Trails</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="geometryToggle" checked>
+                    <span>⬡ Shapes</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="mandalaToggle" checked>
+                    <span>🕉️ Mandala</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="particlePhysicsToggle" checked>
+                    <span>⚛️ Physics</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="glowToggle" checked>
+                    <span>✨ Glow</span>
+                </label>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="control-group action-buttons">
+                <button id="randomizeBtn" class="action-btn primary">
+                    <span class="btn-icon">🎲</span>
+                    <span class="btn-text">Randomize All</span>
+                </button>
+                <button id="screenshotBtn" class="action-btn secondary">
+                    <span class="btn-icon">📸</span>
+                    <span class="btn-text">Capture</span>
+                </button>
+                <button id="fullscreenBtn" class="action-btn secondary">
+                    <span class="btn-icon">⛶</span>
+                    <span class="btn-text">Fullscreen</span>
+                </button>
+                <button id="resetBtn" class="action-btn tertiary">
+                    <span class="btn-icon">↻</span>
+                    <span class="btn-text">Reset</span>
+                </button>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="instructions">
+                <div class="instruction-header">⌨️ Keyboard Shortcuts</div>
+                <div class="shortcut-grid">
+                    <div class="shortcut"><kbd>↑↓</kbd> Segments</div>
+                    <div class="shortcut"><kbd>←→</kbd> Speed</div>
+                    <div class="shortcut"><kbd>Space</kbd> Randomize</div>
+                    <div class="shortcut"><kbd>C</kbd> Connections</div>
+                    <div class="shortcut"><kbd>T</kbd> Trails</div>
+                    <div class="shortcut"><kbd>G</kbd> Shapes</div>
+                    <div class="shortcut"><kbd>M</kbd> Mandala</div>
+                    <div class="shortcut"><kbd>S</kbd> Capture</div>
+                    <div class="shortcut"><kbd>F</kbd> Fullscreen</div>
+                    <div class="shortcut"><kbd>1-8</kbd> Presets</div>
+                </div>
+                <div class="instruction-footer">
+                    <p>🖱️ Move • Click • Drag • Scroll</p>
+                    <p>📱 Touch • Pinch • Multi-touch</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
