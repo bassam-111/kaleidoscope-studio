@@ -702,8 +702,6 @@ kbd {
 .controls:not(:hover)::-webkit-scrollbar-thumb {
     background: transparent;
 }
-    margin-top: 12px;
-}
 
 .instructions p {
     margin: 6px 0;

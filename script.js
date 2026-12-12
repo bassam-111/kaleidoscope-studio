@@ -231,8 +231,10 @@ function getGradientColor(particle, hueBase) {
 // Apply color preset
 function applyColorPreset(presetName) {
     config.colorPreset = presetName;
-    const preset = colorPresets[presetName];
-    config.hueShift = preset.hueBase;
+    // getGradientColor/drawConnections already add preset.hueBase, so
+    // hueShift (the animated offset) must restart at 0, not hueBase,
+    // or the preset hue is counted twice.
+    config.hueShift = 0;
 }
 
 // Randomize color scheme
@@ -325,8 +327,9 @@ function drawKaleidoscope() {
             // Mirror reflection for kaleidoscope effect (Mandala toggle)
             if (config.showMandala) {
             ctx.save();
-            ctx.scale(1, -1);
-            
+            // Mirror by drawing at -pos.y below; do NOT also ctx.scale(1, -1),
+            // which would double-negate y and draw on top of the original.
+
             if (config.showGlow && config.bloomIntensity > 0) {
                 const glowSize = size * (3 + config.bloomIntensity * 2);
                 const gradient = ctx.createRadialGradient(pos.x, -pos.y, 0, pos.x, -pos.y, glowSize);
@@ -617,31 +620,20 @@ document.getElementById('screenshotBtn').addEventListener('click', () => {
 });
 
 document.getElementById('resetBtn').addEventListener('click', () => {
-    // Reset to defaults
+    // Reset to the actual initial defaults (config + index.html):
+    // 8 segments, 300 particles, 1x speed, 85% bloom.
     config.segments = 8;
-    config.particleCount = 200;
+    config.particleCount = 300;
     config.animationSpeed = 1;
-    config.bloomIntensity = 0.8;
+    config.bloomIntensity = 0.85;
+    config.hueSpeed = 0.3;
+    config.rotationSpeed = 0;
+    config.targetRotation = 0;
+    config.scale = 1;
+    config.targetScale = 1;
     config.showConnections = true;
     config.showTrails = true;
     config.showGeometry = true;
-    applyColorPreset('neon');
-    
-    // Reset particles
-    particles.forEach(p => p.reset());
-    
-    // Update UI
-    segmentSlider.value = 8;
-    segmentValue.textContent = '8';
-    particleSlider.value = 200;
-    particleValue.textContent = '200';
-    speedSlider.value = 1;
-    speedValue.textContent = '1.0x';
-    bloomSlider.value = 80;
-    bloomValue.textContent = '80%';
-    document.getElementById('connectionsToggle').checked = true;
-    document.getElementById('trailsToggle').checked = true;
-    document.getElementById('geometryToggle').checked = true;
     config.showMandala = true;
     config.particlePhysics = true;
     config.showGlow = true;
@@ -649,6 +641,28 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     config.frozen = false;
     config.complexity = 0.7;
     config.chromaticAberration = 0.3;
+    applyColorPreset('neon');
+
+    // Resize the particle array to match, then reset each particle.
+    while (particles.length < config.particleCount) {
+        particles.push(new Particle());
+    }
+    particles.length = config.particleCount;
+    particles.forEach(p => p.reset());
+
+    // Update UI to match the reset config, including the Auto/Freeze
+    // button labels and active classes.
+    segmentSlider.value = 8;
+    segmentValue.textContent = '8';
+    particleSlider.value = 300;
+    particleValue.textContent = '300';
+    speedSlider.value = 1;
+    speedValue.textContent = '1.0x';
+    bloomSlider.value = 85;
+    bloomValue.textContent = '85%';
+    document.getElementById('connectionsToggle').checked = true;
+    document.getElementById('trailsToggle').checked = true;
+    document.getElementById('geometryToggle').checked = true;
     document.getElementById('mandalaToggle').checked = true;
     document.getElementById('particlePhysicsToggle').checked = true;
     document.getElementById('glowToggle').checked = true;
@@ -658,6 +672,13 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     document.getElementById('complexityValue').textContent = '70%';
     document.getElementById('chromaticSlider').value = 30;
     document.getElementById('chromaticValue').textContent = '30%';
+    const autoBtn = document.getElementById('autoModeBtn');
+    autoBtn.classList.remove('active');
+    autoBtn.querySelector('.text').textContent = 'Auto';
+    const freezeBtn = document.getElementById('freezeBtn');
+    freezeBtn.classList.remove('active');
+    freezeBtn.querySelector('.text').textContent = 'Freeze';
+    document.querySelectorAll('.preset-btn').forEach(b => b.style.opacity = '1');
 });
 
 // Toggle controls panel

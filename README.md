@@ -67,7 +67,6 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 | `T` | Toggle trails |
 | `G` | Toggle shapes |
 | `M` | Toggle mandala |
-| `A` | Toggle auto mode |
 | `F` | Fullscreen |
 | `S` | Screenshot |
 | `R` | Reset |
@@ -75,10 +74,8 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 
 ### Mouse & Touch
 
-- **Move** - Transform pattern
+- **Move** - Transform pattern (rotation/scale follow cursor position)
 - **Click** - Randomize colors/segments
-- **Drag** - Apply force to particles
-- **Scroll** - Zoom in/out
 - **Pinch** - Touch zoom
 - **Multi-touch** - Advanced control
 
@@ -104,7 +101,7 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 - **Explosion effect** adds energy bursts to particles
 - **Complexity slider** dramatically changes pattern density
 - **Chromatic aberration** adds professional depth
-- **Freeze mode** + mouse drag creates unique interactions
+- **Freeze mode** pauses motion while colours hold still
 - **Screenshot** captures perfect moments
 - Combine multiple presets with manual hue shifts
 
