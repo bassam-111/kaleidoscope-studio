@@ -100,7 +100,8 @@ class Particle {
         // Frozen pauses motion; physics off pauses position only.
         const dt = deltaTime || 1;
         const speed = config.animationSpeed;
-        if (config.frozen || !config.particlePhysics) {
+        if (config.frozen) return; // Freeze: motion and colour hold still
+        if (!config.particlePhysics) {
             this.pulsePhase += this.pulseSpeed * speed * dt;
             this.rotation += this.rotationSpeed * speed * dt;
             return;
@@ -117,7 +118,7 @@ class Particle {
         
         // Add warp effect
         const warpInfluence = config.warpFactor * Math.sin(this.angle * 3 + this.pulsePhase);
-        this.distance += warpInfluence;
+        this.distance += warpInfluence * dt;
         
         // Wrap distance to create infinite effect
         if (this.distance > maxRadius) {
@@ -221,8 +222,9 @@ function getGradientColor(particle, hueBase) {
     const preset = colorPresets[config.colorPreset];
     
     // Calculate hue based on preset and particle properties
-    const hue = (preset.hueBase + (hueBase % preset.hueRange) + particle.hueOffset + config.hueShift + config.chromaticAberration * 40 * Math.sin(particle.pulsePhase)) % 360;
-    const saturation = preset.saturation + Math.sin(particle.pulsePhase) * 10;
+    const rawHue = preset.hueBase + (hueBase % preset.hueRange) + particle.hueOffset + config.hueShift + config.chromaticAberration * 40 * Math.sin(particle.pulsePhase);
+    const hue = ((rawHue % 360) + 360) % 360;
+    const saturation = Math.max(0, Math.min(100, preset.saturation + Math.sin(particle.pulsePhase) * 10));
     const lightness = 50 + Math.cos(particle.pulsePhase * 0.5) * 25;
     
     return `hsla(${hue}, ${saturation}%, ${lightness}%, ${particle.opacity})`;
@@ -267,7 +269,7 @@ function drawKaleidoscope() {
     const segmentAngle = (Math.PI * 2) / config.segments;
     
     // Secondary layer rotation for depth
-    config.layerRotation += 0.001 * config.animationSpeed;
+    if (!config.frozen) config.layerRotation += 0.001 * config.animationSpeed;
     
     // Connections are computed ONCE per frame (not once per segment):
     // positions are in base space and each segment just rotates the
@@ -388,7 +390,7 @@ function computeConnections() {
 // Draw a precomputed connection list (same list, every segment).
 function drawConnections(connections, hue) {
     const preset = colorPresets[config.colorPreset];
-    const connectionHue = (preset.hueBase + hue + config.hueShift) % 360;
+    const connectionHue = (((preset.hueBase + hue + config.hueShift) % 360) + 360) % 360;
     ctx.strokeStyle = `hsla(${connectionHue}, ${preset.saturation}%, 60%, 1)`;
     ctx.lineWidth = 0.5;
     for (const c of connections) {
@@ -409,7 +411,9 @@ let lastTime = performance.now();
 let lastFpsUpdate = 0;
 
 function animate(currentTime) {
-    const deltaTime = (currentTime - lastTime) / 16.67; // Normalize to 60fps
+    // Normalize to 60fps; clamp so returning to a backgrounded tab
+    // does not teleport particles.
+    const deltaTime = Math.min((currentTime - lastTime) / 16.67, 3);
     lastTime = currentTime;
     // Live FPS / particle counters (were static text before).
     if (currentTime - lastFpsUpdate > 500) {
@@ -432,7 +436,7 @@ function animate(currentTime) {
         config.targetRotation = Math.sin(currentTime * 0.0002) * 0.03;
     }
     if (!config.frozen) {
-        config.hueShift = (config.hueShift + config.hueSpeed * config.animationSpeed) % 360;
+        config.hueShift = (config.hueShift + config.hueSpeed * config.animationSpeed * deltaTime) % 360;
     }
     
     // Add subtle warp pulsing
@@ -497,12 +501,9 @@ bloomSlider.addEventListener('input', (e) => {
 // Color preset buttons
 document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
-        const preset = e.target.dataset.preset;
-        applyColorPreset(preset);
-        
-        // Visual feedback
+        applyColorPreset(e.currentTarget.dataset.preset);
         document.querySelectorAll('.preset-btn').forEach(b => b.style.opacity = '1');
-        e.target.style.opacity = '0.5';
+        e.currentTarget.style.opacity = '0.5';
     });
 });
 
@@ -610,6 +611,7 @@ document.getElementById('randomizeBtn').addEventListener('click', () => {
 document.getElementById('screenshotBtn').addEventListener('click', () => {
     // Create download link
     canvas.toBlob((blob) => {
+        if (!blob) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -812,7 +814,7 @@ document.addEventListener('keydown', (e) => {
         speedSlider.value = config.animationSpeed;
     } else if (e.key === 'ArrowRight') {
         // Increase speed
-        config.animationSpeed = Math.min(3, config.animationSpeed + 0.1);
+        config.animationSpeed = Math.min(5, config.animationSpeed + 0.1);
         speedValue.textContent = config.animationSpeed.toFixed(1) + 'x';
         speedSlider.value = config.animationSpeed;
     } else if (e.key === ' ') {
@@ -863,7 +865,7 @@ console.log('%c🎨 Kaleidoscope Studio initialized', 'color: #667eea; font-size
 console.log('%cControls:', 'color: #764ba2; font-weight: bold;');
 console.log('• Mouse: Move to morph, Click to shuffle');
 console.log('• Arrow keys: ↑↓ segments, ←→ speed');
-console.log('• Letters: C=connections, T=trails, G=geometry, S=screenshot, R=reset');
-console.log('• Numbers 1-6: Color presets');
+console.log('• Letters: C=connections, T=trails, G=geometry, M=mirror, F=fullscreen, S=screenshot, R=reset');
+console.log('• Numbers 1-8: Color presets');
 console.log('• Space: Randomize all');
 console.log('• Multi-touch: Pinch to zoom');

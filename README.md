@@ -1,20 +1,18 @@
-# 🎨 Kaleidoscope Studio Pro
+# 🎨 Kaleidoscope Studio
 
-## Professional Interactive Visual Experience
-
-An immersive, professional-grade kaleidoscope visualization with advanced particle physics, stunning visual effects, and comprehensive controls.
+A hobby kaleidoscope toy in vanilla JavaScript and HTML5 Canvas — no dependencies, no build step. Particles orbit in polar coordinates and are mirrored across symmetry segments; sliders and presets change how it looks.
 
 ## ✨ Features
 
 ### Visual Effects
-- **Physics-Based Particles** - Realistic motion with forces and acceleration
-- **Mandala Patterns** - Geometric sacred geometry overlays
-- **Chromatic Aberration** - RGB split effect for depth
-- **Dynamic Bloom** - Adjustable glow intensity (0-100%)
-- **Motion Trails** - Smooth fade effects
-- **Multiple Particle Shapes** - Circle, Star, Triangle, Hexagon, Diamond
-- **Connection Lines** - Dynamic web between particles
-- **Energy System** - Particles pulse with energy
+- **Orbiting Particles** - Simple orbital motion (angle/distance speeds, no force simulation)
+- **Mirror Reflection** - Each particle is also drawn mirrored (the "Mandala" toggle)
+- **Chromatic Slider** - Widens the hue spread between particles (not a true RGB-split aberration)
+- **Glow** - Adjustable radial-gradient glow intensity (0-100%)
+- **Motion Trails** - Canvas fade effect
+- **Particle Shapes** - Circle, Star, Triangle, Square
+- **Connection Lines** - Lines between nearby particles
+- **Pulsing** - Particle size/opacity pulse over time
 
 ### Controls
 
@@ -25,7 +23,7 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 - **Bloom Glow** (0-100%): Glow effect intensity
 - **Rotation** (0-100%): Global rotation amount
 - **Complexity** (0-100%): Pattern intricacy level
-- **Chromatic** (0-100%): RGB aberration strength
+- **Chromatic** (0-100%): Hue-spread strength
 
 #### 8 Color Presets
 1. **Neon** - Purple/Pink neon dreams
@@ -41,8 +39,8 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 - ✓ Connections - Particle connection lines
 - ✓ Trails - Motion trail effects
 - ✓ Shapes - Geometric particle shapes
-- ✓ Mandala - Sacred geometry patterns
-- ✓ Physics - Realistic particle motion
+- ✓ Mandala - Mirrored reflection
+- ✓ Physics - Orbital particle motion on/off
 - ✓ Glow - Bloom & energy effects
 
 #### Quick Actions
@@ -76,15 +74,13 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 
 - **Move** - Transform pattern (rotation/scale follow cursor position)
 - **Click** - Randomize colors/segments
-- **Pinch** - Touch zoom
-- **Multi-touch** - Advanced control
+- **Pinch** - Two-finger touch scales the pattern
 
 ## 🎯 Performance
 
-- **FPS Counter** - Real-time performance display
-- **Particle Counter** - Active particle tracking
-- **Optimized Rendering** - 60 FPS target
-- **Adaptive Quality** - Performance scaling
+- **FPS Counter** - Live frame-rate display (whatever your device manages; there is no guaranteed frame rate)
+- **Particle Counter** - Active particle count
+- More particles/segments = more drawing per frame, so lower the counts if it stutters. There is no adaptive-quality scaling.
 
 ## 🚀 Quick Start
 
@@ -93,29 +89,24 @@ An immersive, professional-grade kaleidoscope visualization with advanced partic
 3. Click to randomize colors and patterns
 4. Use sliders to fine-tune the experience
 5. Try keyboard shortcuts for quick control
-6. Enter fullscreen (F) for immersive viewing
+6. Enter fullscreen (F) for a bigger view
 
-## 💡 Pro Tips
+## 💡 Tips
 
-- **Auto Mode** creates mesmerizing autonomous animations
+- **Auto Mode** slowly sways the rotation on its own
 - **Explosion effect** adds energy bursts to particles
 - **Complexity slider** dramatically changes pattern density
-- **Chromatic aberration** adds professional depth
-- **Freeze mode** pauses motion while colours hold still
+- **Chromatic slider** widens the colour spread
+- **Freeze mode** pauses particle motion and colour cycling
 - **Screenshot** captures perfect moments
 - Combine multiple presets with manual hue shifts
 
 ## 🎨 Technical Details
 
-- Pure vanilla JavaScript - no dependencies
-- HTML5 Canvas with hardware acceleration
-- Physics-based particle system
-- Polar coordinate transformations
-- Kaleidoscopic symmetry rendering
-- Real-time performance optimization
+- Pure vanilla JavaScript - no dependencies (one Google Font is loaded in index.html)
+- HTML5 Canvas 2D
+- Particles in polar coordinates with orbital offsets
+- Each symmetry segment redraws the same particles rotated; connections are computed once per frame
+- Frame-rate-independent movement (delta-time scaled, clamped after tab switches)
 
-## 🌟 Made with Love
-
-Professional-grade interactive visual experience designed for beauty, performance, and satisfaction.
-
-Enjoy the journey! 🚀✨
+A small portfolio/hobby project. Open `index.html` and play with the sliders.
