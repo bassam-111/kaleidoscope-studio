@@ -95,16 +95,25 @@ class Particle {
     }
     
     update(deltaTime) {
+        // deltaTime is normalised to 60fps (~1 at 60fps, ~2 at 30fps):
+        // multiply movement by it so speed is frame-rate independent.
+        // Frozen pauses motion; physics off pauses position only.
+        const dt = deltaTime || 1;
         const speed = config.animationSpeed;
-        
+        if (config.frozen || !config.particlePhysics) {
+            this.pulsePhase += this.pulseSpeed * speed * dt;
+            this.rotation += this.rotationSpeed * speed * dt;
+            return;
+        }
+
         // Update position with orbital motion
-        this.angle += this.angleSpeed * speed;
-        this.distance += this.distanceSpeed * speed;
-        this.orbitAngle += this.orbitSpeed * speed;
-        
+        this.angle += this.angleSpeed * speed * dt;
+        this.distance += this.distanceSpeed * speed * dt;
+        this.orbitAngle += this.orbitSpeed * speed * dt;
+
         // Pulse and rotation effects
-        this.pulsePhase += this.pulseSpeed * speed;
-        this.rotation += this.rotationSpeed * speed;
+        this.pulsePhase += this.pulseSpeed * speed * dt;
+        this.rotation += this.rotationSpeed * speed * dt;
         
         // Add warp effect
         const warpInfluence = config.warpFactor * Math.sin(this.angle * 3 + this.pulsePhase);
@@ -212,7 +221,7 @@ function getGradientColor(particle, hueBase) {
     const preset = colorPresets[config.colorPreset];
     
     // Calculate hue based on preset and particle properties
-    const hue = (preset.hueBase + (hueBase % preset.hueRange) + particle.hueOffset + config.hueShift) % 360;
+    const hue = (preset.hueBase + (hueBase % preset.hueRange) + particle.hueOffset + config.hueShift + config.chromaticAberration * 40 * Math.sin(particle.pulsePhase)) % 360;
     const saturation = preset.saturation + Math.sin(particle.pulsePhase) * 10;
     const lightness = 50 + Math.cos(particle.pulsePhase * 0.5) * 25;
     
@@ -258,6 +267,11 @@ function drawKaleidoscope() {
     // Secondary layer rotation for depth
     config.layerRotation += 0.001 * config.animationSpeed;
     
+    // Connections are computed ONCE per frame (not once per segment):
+    // positions are in base space and each segment just rotates the
+    // context, so the same list is valid for every segment.
+    const connections = config.showConnections ? computeConnections() : [];
+
     // Draw each symmetry segment
     for (let segment = 0; segment < config.segments; segment++) {
         ctx.save();
@@ -272,9 +286,9 @@ function drawKaleidoscope() {
         
         const hue = segment * (360 / config.segments);
         
-        // Draw connections between nearby particles
+        // Draw connections between nearby particles (precomputed once)
         if (config.showConnections) {
-            drawConnections(hue);
+            drawConnections(connections, hue);
         }
         
         // Draw particles in this segment
@@ -284,7 +298,7 @@ function drawKaleidoscope() {
             const color = getGradientColor(particle, hue);
             
             // Draw bloom/glow effect
-            if (config.bloomIntensity > 0) {
+            if (config.showGlow && config.bloomIntensity > 0) {
                 const glowSize = size * (3 + config.bloomIntensity * 2);
                 const gradient = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, glowSize);
                 gradient.addColorStop(0, color);
@@ -308,11 +322,12 @@ function drawKaleidoscope() {
                 ctx.fill();
             }
             
-            // Mirror reflection for kaleidoscope effect
+            // Mirror reflection for kaleidoscope effect (Mandala toggle)
+            if (config.showMandala) {
             ctx.save();
             ctx.scale(1, -1);
             
-            if (config.bloomIntensity > 0) {
+            if (config.showGlow && config.bloomIntensity > 0) {
                 const glowSize = size * (3 + config.bloomIntensity * 2);
                 const gradient = ctx.createRadialGradient(pos.x, -pos.y, 0, pos.x, -pos.y, glowSize);
                 gradient.addColorStop(0, color);
@@ -335,6 +350,7 @@ function drawKaleidoscope() {
             }
             
             ctx.restore();
+            }
         });
         
         ctx.restore();
@@ -343,36 +359,43 @@ function drawKaleidoscope() {
     ctx.restore();
 }
 
-// Draw connection lines between nearby particles
-function drawConnections(hue) {
-    const connectionDistance = 100;
-    const preset = colorPresets[config.colorPreset];
-    
+// Compute nearby-particle pairs ONCE per frame. Complexity slider
+// widens the connection distance (50 + complexity*100 px).
+function computeConnections() {
+    const connectionDistance = 50 + config.complexity * 100;
+    const connections = [];
     for (let i = 0; i < particles.length; i++) {
-        const p1 = particles[i];
-        const pos1 = p1.getPosition();
-        
+        const pos1 = particles[i].getPosition();
         for (let j = i + 1; j < particles.length; j++) {
-            const p2 = particles[j];
-            const pos2 = p2.getPosition();
-            
+            const pos2 = particles[j].getPosition();
             const dx = pos2.x - pos1.x;
             const dy = pos2.y - pos1.y;
             const distance = Math.sqrt(dx * dx + dy * dy);
-            
             if (distance < connectionDistance) {
-                const opacity = (1 - distance / connectionDistance) * 0.3 * p1.opacity;
-                const connectionHue = (preset.hueBase + hue + config.hueShift) % 360;
-                
-                ctx.strokeStyle = `hsla(${connectionHue}, ${preset.saturation}%, 60%, ${opacity})`;
-                ctx.lineWidth = 0.5;
-                ctx.beginPath();
-                ctx.moveTo(pos1.x, pos1.y);
-                ctx.lineTo(pos2.x, pos2.y);
-                ctx.stroke();
+                connections.push({
+                    x1: pos1.x, y1: pos1.y, x2: pos2.x, y2: pos2.y,
+                    opacity: (1 - distance / connectionDistance) * 0.3 * particles[i].opacity,
+                });
             }
         }
     }
+    return connections;
+}
+
+// Draw a precomputed connection list (same list, every segment).
+function drawConnections(connections, hue) {
+    const preset = colorPresets[config.colorPreset];
+    const connectionHue = (preset.hueBase + hue + config.hueShift) % 360;
+    ctx.strokeStyle = `hsla(${connectionHue}, ${preset.saturation}%, 60%, 1)`;
+    ctx.lineWidth = 0.5;
+    for (const c of connections) {
+        ctx.globalAlpha = c.opacity;
+        ctx.beginPath();
+        ctx.moveTo(c.x1, c.y1);
+        ctx.lineTo(c.x2, c.y2);
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
 }
 
 // ============================================
@@ -380,10 +403,19 @@ function drawConnections(hue) {
 // ============================================
 
 let lastTime = performance.now();
+let lastFpsUpdate = 0;
 
 function animate(currentTime) {
     const deltaTime = (currentTime - lastTime) / 16.67; // Normalize to 60fps
     lastTime = currentTime;
+    // Live FPS / particle counters (were static text before).
+    if (currentTime - lastFpsUpdate > 500) {
+        lastFpsUpdate = currentTime;
+        const fpsEl = document.getElementById('fpsCounter');
+        const countEl = document.getElementById('particleCounter');
+        if (fpsEl) fpsEl.textContent = Math.round(1000 / Math.max(16.67 * deltaTime, 1));
+        if (countEl) countEl.textContent = particles.length;
+    }
     
     // Update particles
     particles.forEach(particle => particle.update(deltaTime));
@@ -392,8 +424,13 @@ function animate(currentTime) {
     config.rotationSpeed += (config.targetRotation - config.rotationSpeed) * 0.05;
     config.scale += (config.targetScale - config.scale) * 0.05;
     
-    // Update color cycling
-    config.hueShift = (config.hueShift + config.hueSpeed * config.animationSpeed) % 360;
+    // Auto mode: slow automatic sway; frozen pauses colour cycling too.
+    if (config.autoMode) {
+        config.targetRotation = Math.sin(currentTime * 0.0002) * 0.03;
+    }
+    if (!config.frozen) {
+        config.hueShift = (config.hueShift + config.hueSpeed * config.animationSpeed) % 360;
+    }
     
     // Add subtle warp pulsing
     config.warpFactor = Math.sin(currentTime * 0.0005) * 2;
@@ -479,6 +516,73 @@ document.getElementById('geometryToggle').addEventListener('change', (e) => {
     config.showGeometry = e.target.checked;
 });
 
+// --- Previously dead controls (now wired) ---
+document.getElementById('mandalaToggle').addEventListener('change', (e) => {
+    config.showMandala = e.target.checked;
+});
+
+document.getElementById('particlePhysicsToggle').addEventListener('change', (e) => {
+    config.particlePhysics = e.target.checked;
+});
+
+document.getElementById('glowToggle').addEventListener('change', (e) => {
+    config.showGlow = e.target.checked;
+});
+
+document.getElementById('autoModeBtn').addEventListener('click', (e) => {
+    config.autoMode = !config.autoMode;
+    e.currentTarget.classList.toggle('active', config.autoMode);
+    e.currentTarget.querySelector('.text').textContent = config.autoMode ? 'Auto ✓' : 'Auto';
+});
+
+document.getElementById('explosionBtn').addEventListener('click', () => {
+    // Burst: scatter every particle outward from the centre.
+    particles.forEach(p => {
+        p.reset();
+        p.distanceSpeed = (Math.random() - 0.5) * 12;
+        p.angleSpeed = (Math.random() - 0.5) * 0.08;
+    });
+});
+
+document.getElementById('freezeBtn').addEventListener('click', (e) => {
+    config.frozen = !config.frozen;
+    e.currentTarget.classList.toggle('active', config.frozen);
+    e.currentTarget.querySelector('.text').textContent = config.frozen ? 'Frozen' : 'Freeze';
+});
+
+document.getElementById('fullscreenBtn').addEventListener('click', () => {
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen();
+    }
+});
+
+// Rotation slider: tilts the whole kaleidoscope (via targetRotation).
+const rotationSlider = document.getElementById('rotationSlider');
+const rotationValue = document.getElementById('rotationValue');
+rotationSlider.addEventListener('input', (e) => {
+    const pct = parseInt(e.target.value);
+    config.targetRotation = (pct - 50) / 50 * 0.05;
+    rotationValue.textContent = pct + '%';
+});
+
+// Complexity slider: widens/narrows the connection distance.
+const complexitySlider = document.getElementById('complexitySlider');
+const complexityValue = document.getElementById('complexityValue');
+complexitySlider.addEventListener('input', (e) => {
+    config.complexity = parseInt(e.target.value) / 100;
+    complexityValue.textContent = e.target.value + '%';
+});
+
+// Chromatic slider: widens the hue spread between particles.
+const chromaticSlider = document.getElementById('chromaticSlider');
+const chromaticValue = document.getElementById('chromaticValue');
+chromaticSlider.addEventListener('input', (e) => {
+    config.chromaticAberration = parseInt(e.target.value) / 100;
+    chromaticValue.textContent = e.target.value + '%';
+});
+
 // Action buttons
 document.getElementById('randomizeBtn').addEventListener('click', () => {
     randomizeColors();
@@ -538,6 +642,22 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     document.getElementById('connectionsToggle').checked = true;
     document.getElementById('trailsToggle').checked = true;
     document.getElementById('geometryToggle').checked = true;
+    config.showMandala = true;
+    config.particlePhysics = true;
+    config.showGlow = true;
+    config.autoMode = false;
+    config.frozen = false;
+    config.complexity = 0.7;
+    config.chromaticAberration = 0.3;
+    document.getElementById('mandalaToggle').checked = true;
+    document.getElementById('particlePhysicsToggle').checked = true;
+    document.getElementById('glowToggle').checked = true;
+    document.getElementById('rotationSlider').value = 50;
+    document.getElementById('rotationValue').textContent = '50%';
+    document.getElementById('complexitySlider').value = 70;
+    document.getElementById('complexityValue').textContent = '70%';
+    document.getElementById('chromaticSlider').value = 30;
+    document.getElementById('chromaticValue').textContent = '30%';
 });
 
 // Toggle controls panel
@@ -697,9 +817,16 @@ document.addEventListener('keydown', (e) => {
     } else if (e.key === 'r' || e.key === 'R') {
         // Reset
         document.getElementById('resetBtn').click();
-    } else if (e.key >= '1' && e.key <= '6') {
+    } else if (e.key === 'm' || e.key === 'M') {
+        // Toggle mandala (mirror reflection)
+        config.showMandala = !config.showMandala;
+        document.getElementById('mandalaToggle').checked = config.showMandala;
+    } else if (e.key === 'f' || e.key === 'F') {
+        // Toggle fullscreen
+        document.getElementById('fullscreenBtn').click();
+    } else if (e.key >= '1' && e.key <= '8') {
         // Number keys for color presets
-        const presets = ['neon', 'fire', 'ocean', 'sunset', 'aurora', 'cyber'];
+        const presets = ['neon', 'fire', 'ocean', 'sunset', 'aurora', 'cyber', 'midnight', 'rainbow'];
         const index = parseInt(e.key) - 1;
         if (index < presets.length) {
             applyColorPreset(presets[index]);
