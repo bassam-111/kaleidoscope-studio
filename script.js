@@ -223,8 +223,8 @@ function getGradientColor(particle, hueBase) {
     
     // Calculate hue based on preset and particle properties
     const rawHue = preset.hueBase + (hueBase % preset.hueRange) + particle.hueOffset + config.hueShift + config.chromaticAberration * 40 * Math.sin(particle.pulsePhase);
-    const hue = ((rawHue % 360) + 360) % 360;
-    const saturation = Math.max(0, Math.min(100, preset.saturation + Math.sin(particle.pulsePhase) * 10));
+    const hue = KaleidoLogic.wrapHue(rawHue);
+    const saturation = KaleidoLogic.clampSaturation(preset.saturation + Math.sin(particle.pulsePhase) * 10);
     const lightness = 50 + Math.cos(particle.pulsePhase * 0.5) * 25;
     
     return `hsla(${hue}, ${saturation}%, ${lightness}%, ${particle.opacity})`;
@@ -266,7 +266,7 @@ function drawKaleidoscope() {
     ctx.scale(config.scale, config.scale);
     
     // Calculate angle for each symmetry segment
-    const segmentAngle = (Math.PI * 2) / config.segments;
+    const segmentAngle = KaleidoLogic.segmentAngle(config.segments);
     
     // Secondary layer rotation for depth
     if (!config.frozen) config.layerRotation += 0.001 * config.animationSpeed;
@@ -367,7 +367,7 @@ function drawKaleidoscope() {
 // Compute nearby-particle pairs ONCE per frame. Complexity slider
 // widens the connection distance (50 + complexity*100 px).
 function computeConnections() {
-    const connectionDistance = 50 + config.complexity * 100;
+    const connectionDistance = KaleidoLogic.connectionDistance(config.complexity);
     const connections = [];
     for (let i = 0; i < particles.length; i++) {
         const pos1 = particles[i].getPosition();
